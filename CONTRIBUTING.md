@@ -53,7 +53,24 @@ changes do not imply installing a new client for the team.
 
 The public repository is https://github.com/yoyooyooo/agsx. Issues go there.
 `0.2.0` was published from a maintainer machine so the npm name could exist.
-Later versions are not published locally.
+Normal releases use the tag-driven Trusted Publishing workflow below.
+
+The published [0.3.1](https://www.npmjs.com/package/@yoyooyoooyoooo/agsx/v/0.3.1)
+was a maintainer-approved web-authorized exception on 2026-11-29, after npm
+rejected the OIDC exchange (see [diagnostic run 46265124752](https://github.com/yoyooyooo/agsx/actions/runs/46265124752) and [npm/cli#9969](https://github.com/npm/cli/issues/9969)).
+The exact tested standalone tarball was published; the registry latest,
+SHA-256 cdd8742e292c0051e619a35a8ec0403b8f5e915bb2e86f9f4ce60bb90f6f2b7f
+and isolated installation were verified. Its source manifest identifies the
+locally generated release commit 00b1c34bd0aaaf03e77a3dbbf31e4ab486f94f9d,
+with public parent 525a747ac6b64a92b505f3faf3928ca52e7bdba8. The immutable
+local release tag and source bundle are retained by the maintainer. This
+release has no CI provenance and is not a successful tag-driven release.
+Do not push its local release tag merely to trigger publication or pretend
+that a CI attestation exists. For any further web-authorized exception,
+require explicit maintainer approval, verify that the version is absent,
+publish only the tested standalone tarball, then read back the registry and
+verify its contents. Do not introduce a persistent npm token or a second
+automatic release lane. This does not change the normal release procedure.
 
 From a clean `main` that matches `origin/main`:
 

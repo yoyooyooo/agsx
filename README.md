@@ -39,7 +39,7 @@ agsx calls the `gh` binary on your machine. Setup changes one host in gh's own c
 npm install -g @yoyooyoooyoooo/agsx
 ```
 
-Pin a version with `npm install -g @yoyooyoooyoooo/agsx@0.2.0`. Upgrade and remove it with npm. Installing the package does not switch accounts, rewrite remotes, or upgrade an AGS server.
+Pin a version with `npm install -g @yoyooyoooyoooo/agsx@0.3.1`. Upgrade and remove it with npm. Installing the package does not switch accounts, rewrite remotes, or upgrade an AGS server.
 
 An explicit API hostname in gh config needs official gh 2.100 or newer. That setting is not a security boundary.
 
@@ -80,7 +80,7 @@ This example explicitly selects no required CI checks; choose the real check nam
 
 Credentials stay with official gh. agsx does not take `GH_TOKEN` as a fallback, and it does not follow a display URL onto another host. A task directory is private to that task. This is not an OS sandbox. See [SECURITY.md](SECURITY.md).
 
-agsx does not manage global npm, replace `git` or `gh`, or retain old installation directories. `0.2.0` was published from a maintainer machine and has no npm provenance. Later versions are published by the tag workflow in `.github/workflows/publish.yml`.
+agsx does not manage global npm, replace `git` or `gh`, or retain old installation directories. `0.3.1` is available from npm and includes repository onboarding. It was published via maintainer web authorization during the OIDC outage, without CI provenance. See [the release policy](CONTRIBUTING.md#contribution-and-publication); normal releases use `.github/workflows/publish.yml`.
 
 ## Develop
 
