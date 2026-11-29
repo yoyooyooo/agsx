@@ -40,6 +40,22 @@ required_checks 是明确政策，nil/unknown 不等于已知空列表。标准�
 
 Forgejo 当前公开 API 缺少 jobs/logs/catalog 和部分执行管理操作：服务端从真实 ActionTask 获得 jobs，并可通过显式、认证且绑定精确 task/run/head 的日志桥接提供日志。已观察 workflow 名称不等于完整可执行目录，未支持的管理 API 明确拒绝。组件只提供 ci.backend 查看配置，不为这些差异新增一套检查/运行命令。
 
+## 仓库接入
+
+```text
+GET  /api/ext/v1/repos/{owner}/{repo}/onboarding
+POST /api/ext/v1/repos/{owner}/{repo}/onboarding/plan
+POST /api/ext/v1/repos/{owner}/{repo}/onboarding/apply
+```
+
+原生仓库仍由官方 gh 创建。plan 和 status 只观察状态；plan 的 POST 请求包含可选 `forgejo_repository`、`merge_method`、`fast_forward_ack`、`ci_backend` 和 `required_checks`。apply 使用相同策略，另加从 plan 返回的 `expected_plan`。`required_checks` 省略或 null 表示未知，`[]` 表示明确的空策略，客户端不得互换。
+
+响应为 `ags.repository-onboarding.v1`，包含原生 repository/id、base_branch/source_sha、fingerprint、desired，以及 configured、loaded、provider_ready、seeded、ready。服务端负责认证授权、策略持久化、配置生效、provider 接入和初始提交核验；客户端只使用官方 gh 的 AGS 凭据。返回的 provider URL 不影响认证或请求目标。
+
+changes、blockers、remaining_steps 和 completed_stages 均为数组。ready 表示初始化收敛，remaining_steps 仍可要求真实 PR/CI 验收。客户端只保留声明的状态字段，不直接输出 provider/seed 原始诊断或未知字段。
+
+apply 结果不明时不会再次 POST。客户端最多 GET 一次同一仓库状态，将观测与原错误一同返回。新计划必须由显式调用生成；没有本地策略注册表、自动 SSH 管理或 provider 身份回退。
+
 ## 兼容验收范围
 
 先构建本项目，再在 AGS Fork checkout 运行：

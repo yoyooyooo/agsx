@@ -11,6 +11,7 @@
 | Git clone/fetch/pull/push/commit                          | 系统 Git                                            | session 只配置标准 credential helper，不拦截 Git argv                    |
 | Git/gh bootstrap shim                                     | 退役                                                | 不生成同名命令、不改 PATH                                                |
 | repo create/list/view/ref                                 | 官方 gh / Git                                       | 服务端标准协议承担业务差异                                               |
+| 已有原生仓库的 Forgejo 接入与配置生效                     | onboarding.plan/apply/status 调用正式 AGS 扩展 API  | 服务端持久化策略并核验 provider；指纹 CAS、部分状态与未知写结果读回      |
 | PR create/list/view/edit/comment/review/close/reopen/diff | 官方 gh                                             | server 修复 draft 与 HEAD 接入，不保留另一个 PR 命令树                   |
 | PR update/rebase/merge                                    | 官方 gh 与 AGS 的实际政策接口                       | native merge 原子验证 head/base；provider authority 独立保留；不降级绕过 |
 | CI checks / run list/view/log                             | 官方 gh；AGS 按配置选择 CI backend                  | native/none/Forgejo/GitHub Actions；不是默认 Forgejo                     |

@@ -9,6 +9,10 @@ agsx
 │   ├── plan       查看目标主机配置与导入计划，不写入
 │   └── apply      核验原生身份，更新官方 gh 的一个 host
 ├── doctor         查看 origin、gh 配置、覆盖变量及可选真实访问
+├── onboarding
+│   ├── plan       只读服务器接入计划，返回确切配置与指纹
+│   ├── apply      按指纹接入已有原生仓库；失败先读回，不重发写入
+│   └── status     分别读取配置、已加载、provider、初始提交状态
 ├── session
 │   ├── start      在任务启动边界准备一次运行身份与环境
 │   ├── show       查看所属身份、关联质量和环境文件位置
@@ -40,6 +44,40 @@ agsx
 独立 API 网关还需要服务器显式设置 `AGS_API_BASE_URL`，使 jobs、logs、分页等机器跟随的 API 链接指向网关，而不是把 HTTP Git 端口强改成 HTTPS。Git remote 和回调的原 `BASE_URL` 不必变化。
 
 没有 Context 的第二份全局默认配置。主机登录归官方 gh；source/repo 选择不会从旧 ~/.ags-cli、Agent Kit registry 或私有部署 manifest 猜测。
+
+## 把已有原生仓库接入 Forgejo
+
+先用官方 `gh repo create` 创建原生仓库，用系统 Git 推入要作为初始提交的默认分支。`onboarding` 接入的是这个已经存在的仓库，不会另建 AGS 仓库，也不会替换 origin。服务端需要提供 `/api/ext/v1/repos/{owner}/{repo}/onboarding`，并且当前原生身份有对应管理权限。旧服务器返回 unsupported，不回退到 SSH、provider 密钥或配置文件写入。
+
+在目标 checkout 内可省略 `--host` 和 `--repository`，从 origin 解析两者。在 checkout 外必须同时显式指定。`--host` 选择官方 gh 已登录的 AGS 主机；其 `api_host` 继续由 gh 配置决定。每个命令的输入和示例也可用 `agsx onboarding plan --help` 查看。
+
+下面示例明确选择没有必需检查的策略。仅当仓库确实不要求 CI 检查时使用 `[]`；有检查的仓库应提供完整名称，例如 `--required-checks '["test","lint"]'`。
+
+```bash
+agsx onboarding plan --host ags.example.test --repository team/project \
+  --merge-method fast-forward-only --fast-forward-ack --required-checks '[]' \
+  > onboarding-plan.json
+```
+
+检查 `onboarding-plan.json` 中的 `data.desired`、`changes` 和 `blockers`。新配置需要明确合并方式和 required checks；省略 `--required-checks` 保持未知，不会自动成为空列表。`--forgejo-repository owner/name` 和 `--ci-backend name` 可选择服务端允许的目标与后端，省略时由服务端已有配置决定。CLI 不建立独立默认策略。`--fast-forward-ack` 表示 true，显式 false 用 `--fast-forward-ack=false`；是否允许相应策略由服务端核验。
+
+使用相同策略和刚刚返回的指纹执行：
+
+```bash
+agsx onboarding apply --host ags.example.test --repository team/project \
+  --merge-method fast-forward-only --fast-forward-ack --required-checks '[]' \
+  --expected-plan "$(node -p "JSON.parse(require('fs').readFileSync('onboarding-plan.json','utf8')).data.fingerprint")" \
+  --apply
+agsx onboarding status --host ags.example.test --repository team/project
+```
+
+apply 不带 `--apply` 时只返回本地计划摘要，不读取凭据、不发送网络请求。真正执行时只提交一次带指纹的 POST。配置、分支或外部状态变化会使原计划失效，需要重新 plan；不能循环重发旧指纹。plan 虽使用 POST 承载结构化参数，但只读，不修改配置或 provider。
+
+结果 `data` 使用服务端的 `ags.repository-onboarding.v1`。`configured` 表示目标策略已持久化，`loaded` 表示运行服务已采用策略，`provider_ready` 表示 Forgejo 仓库与权限策略就绪，`seeded` 表示初始提交已核实。`ready` 只表示这些初始化条件完成。`remaining_steps` 保留真实 PR、投影和 CI 的后续验收；没有 workflow 或 `required_checks: []` 都不能证明 CI 已通过。
+
+plan 返回零退出码表示成功读到计划，仍需检查 blockers。status 或 apply 返回 `ready: false` 时退出码为 8，完整事实在 `error.details.onboarding`。断链、5xx 或无法验证的 apply 响应返回 outcome_unknown，退出码为 6，并最多做一次只读 status。该观测位于 `error.details.readback`；即使已观察到 ready，也保留原写入的不确定结果，不暗中重放。409 冲突返回退出码 5，同样先读回；原始 provider 诊断和未知响应字段不透传到输出。
+
+单次 plan/status/apply 网络预算分别为 60/30/120 秒，失败后的 status 最多额外 30 秒；每个响应最多 512 KiB。取消会释放在途请求，不启动后台轮询。此功能的源码实现不代表现有 npm 版本或服务器已经升级。
 
 ## 创建后一次收集两条地址
 
