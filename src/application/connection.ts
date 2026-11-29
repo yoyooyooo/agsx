@@ -57,6 +57,15 @@ export const runtime = (input: Input) =>
       const candidates = explicit
         ? [explicit]
         : ["/usr/bin/gh", "/usr/local/bin/gh", "/opt/homebrew/bin/gh"];
+      if (!explicit) {
+        const userHome = options.env.HOME ?? homedir();
+        invariant(
+          isAbsolute(userHome) && !/[\u0000-\u001f\u007f]/.test(userHome),
+          "HOME must be an absolute path without control characters for default gh discovery.",
+          "config_error",
+        );
+        candidates.push(join(userHome, ".local", "bin", "gh"));
+      }
       const selected = candidates.find((path) => {
         try {
           accessSync(path, constants.X_OK);
