@@ -14,12 +14,13 @@ Requires Node.js 22.18 or newer, Git, and official GitHub CLI.
 
 ## The problem
 
-`git` and `gh` already create repositories, pull requests, and CI runs. An AGS host still needs three extra things: a one-time host entry in official gh, a task-scoped login that does not overwrite your normal GitHub login, and a read-only lookup of the Forgejo link after `gh pr create`. Wrapping gh to get those would become a second CLI, with its own PR commands and its own credentials.
+`git` and `gh` already create repositories, pull requests, and CI runs. AGS also needs host setup, repository onboarding into its configured provider, task logins, and cross-tool link lookup. These operations use AGS APIs and the existing gh login.
 
 ## What you get
 
 - `setup plan` shows the host change. `setup apply` writes one official gh host after checking the native account.
 - `doctor` reports origin, gh config, and override variables. It stays offline unless you pass `--network`.
+- `onboarding plan/apply/status` connects an existing native repository through the AGS server. It reports persisted configuration, loaded policy, provider readiness and initial commit state separately.
 - `session start` prepares one task identity. `session end` revokes that run credential.
 - `association collect` reads the AGS and Forgejo links for a pull request gh already created.
 - `ci backend` shows which CI backend the server selected. It does not proxy checks or logs.
@@ -65,6 +66,15 @@ pr_url="$(gh pr create --base main --title 'A change' --body 'What changed')" &&
 The `&&` matters. If gh fails, collect does not run. If the projection is not ready, collect returns pending. It does not guess a Forgejo number and it does not open a second pull request.
 
 Command details live in [docs/commands.md](docs/commands.md). The wire contract is [docs/protocol.md](docs/protocol.md).
+
+After creating a native repository with gh and pushing its initial default branch, inspect its server onboarding plan:
+
+```bash
+agsx onboarding plan --merge-method fast-forward-only --fast-forward-ack --required-checks '[]'
+agsx onboarding status
+```
+
+This example explicitly selects no required CI checks; choose the real check names for repositories that require them. Apply needs the same policy, the returned fingerprint and `--apply`. The server owns configuration and provider credentials. A ready initialization does not prove a real PR or CI run; read `remaining_steps`. See the complete [plan/apply example](docs/commands.md#把已有原生仓库接入-forgejo). This source capability requires a server with the onboarding API and an npm version that includes these commands.
 
 ## Security and limits
 

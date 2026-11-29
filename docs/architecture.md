@@ -11,7 +11,7 @@ Git 托管、PR 投影、CI 后端与 merge authority 是独立选择。AGS 提�
 ```text
 src/domain        少量附属命令的 Schema、结构化错误、上下文标识
 src/platform      Node HTTP、进程、输入、文件权限与原子写入
-src/application   setup / doctor / session / association
+src/application   setup / doctor / onboarding / session / association
 npm               包分发、安装与升级；不属于 CLI 的运行时能力
 ```
 
@@ -22,6 +22,8 @@ Effect Context/Layer 拥有可替换资源边界。HTTP、进程和输入均有�
 setup 不创建第二份 Context 注册表。它读取官方 gh 配置，仅修改显式 AGS 主机，保留其他主机和用户条目。先检查凭据文件权限和旧配置摘要，联网验证原生账号，然后用本组件锁及写前指纹核对提交。官方 gh 自己不遵守本组件锁，因此维护者必须避免并发执行其他 gh auth 配置写入；这里不承诺跨进程生态的原子 CAS。
 
 `doctor` 使用官方 gh 解释实际访问结果，配置诊断只输出主机、账号、覆盖变量名称和结果，不复制 token 或原始 subprocess 错误。
+
+`onboarding` 在服务端接入已有原生仓库。命令选择 origin 或明确的 host/repository，复用官方 gh 身份和 HTTP transport。服务端拥有配置、provider 操作和初始提交状态；客户端只传声明的策略和计划指纹，不读 provider 密钥或服务端磁盘。一次 apply 只有一次写请求，未知结果之后只读状态。配置已写入、服务已加载、provider 就绪与真实 PR/CI 验收分别报告。
 
 ## 任务启动，不是命令代理
 

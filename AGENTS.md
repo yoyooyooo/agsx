@@ -6,7 +6,7 @@
 
 - Node.js 22.18+ / TypeScript ESM；Effect v4 beta、Schema、Context、Layer 管理 I/O 边界。Bun 只负责 install，精确 catalog 与 bun.lock 是依赖权威。
 - 标准协议和 CI 后端由 AGS 拥有。CI 选择与 Git 托管、PR 投影、合并权威分开；CLI 不默认 Forgejo、不读取 provider 密钥。
-- 组件只做一次性 gh 主机接入、origin/认证诊断、任务启动时的运行身份配置和关联查询；安装、升级、发布交给 npm。没有普通 PR/CI 命令的复制，也没有 gh 失败后走另一条写入路径的自动重试。
+- 组件只做一次性 gh 主机接入、origin/认证诊断、已有原生仓库的服务端接入、任务启动时的运行身份配置和关联查询；安装、升级、发布交给 npm。onboarding 只调用正式 AGS API，配置持久化与 provider 操作归服务端；不复制 gh repo create，没有普通 PR/CI 命令的复制，也没有 gh 失败后走另一条写入路径的自动重试。
 - 运行身份继承真实原生账号；关联字段不是身份授权。关联可以 provisional/unlinked/conflict，不能因此阻断已授权的日常协作。元数据不允许选择另一个 principal 或添加仓库权限。
 - setup 可显式更新官方 gh 的一个主机配置；保留其他主机和设置，先验证凭据，再以旧配置指纹 CAS 写入。普通命令不读取旧 ~/.ags-cli、不创建第二份 Context 注册表。
 - session 在任务边界生成独立 GH_CONFIG_DIR 和标准 Git credential-helper 配置，不改变 PATH，也不污染并发任务。任何 parent/source/session token 不得出现在命令行、stdout、证据或普通日志中。

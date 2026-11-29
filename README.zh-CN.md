@@ -2,7 +2,7 @@
 
 [English](./README.md) | [中文](./README.zh-CN.md)
 
-官方 Git 和 gh 的配套组件，不是第二套 GitHub CLI。普通 repo、PR、CI 操作仍使用官方 `git` 和 `gh`。agsx 只负责一次性 AGS 接入、诊断、任务运行身份，以及跨工具关联。
+官方 Git 和 gh 的配套组件，不是第二套 GitHub CLI。普通 repo、PR、CI 操作仍使用官方 `git` 和 `gh`。agsx 负责一次性 AGS 主机接入、仓库接入、诊断、任务运行身份，以及跨工具关联。
 
 ```bash
 npm install -g @yoyooyoooyoooo/agsx
@@ -14,12 +14,13 @@ agsx schema
 
 ## 解决的问题
 
-`git` 和 `gh` 已经能创建仓库、PR 和 CI。AGS 主机还缺三件事：在官方 gh 里做一次主机接入，给任务准备一份不覆盖日常登录的身份，以及在 `gh pr create` 之后只读地取回 Forgejo 链接。如果为此再包一层 gh，就会长出第二套 PR 命令和第二套凭据。
+`git` 和 `gh` 已经能创建仓库、PR 和 CI。AGS 还需要主机接入、仓库投影配置、任务身份和跨工具链接查询。这些操作使用正式 AGS API 和现有 gh 登录。
 
 ## 主要能力
 
 - `setup plan` 只展示主机变更。`setup apply` 先核验原生账号，再写入官方 gh 的一个 host。
 - `doctor` 查看 origin、gh 配置和覆盖变量。不加 `--network` 时不联网。
+- `onboarding plan/apply/status` 通过 AGS 服务端接入已有原生仓库，分别报告配置已存、运行服务已加载、provider 就绪和初始提交状态。
 - `session start` 在任务启动时准备一次运行身份。`session end` 撤销这份运行凭据。
 - `association collect` 读取 gh 已经创建的 PR 的 AGS 和 Forgejo 链接。
 - `ci backend` 查看服务器选择的 CI 后端，不代理检查或日志。
@@ -65,6 +66,15 @@ pr_url="$(gh pr create --base main --title '本次修改' --body '修改说明')
 `&&` 要保留。gh 失败时收集器不运行。投影未完成时返回 pending，不猜 Forgejo 编号，也不重开 PR。
 
 命令说明见 [docs/commands.md](docs/commands.md)，协议见 [docs/protocol.md](docs/protocol.md)。
+
+用 gh 创建原生仓库并推入初始默认分支后，可以查看服务端接入计划：
+
+```bash
+agsx onboarding plan --merge-method fast-forward-only --fast-forward-ack --required-checks '[]'
+agsx onboarding status
+```
+
+示例明确选择没有必需 CI 检查的策略；需要检查的仓库应填写真实名称。apply 需要同一策略、返回的指纹和 `--apply`。配置与 provider 凭据归服务端，初始化 ready 不等于真实 PR 或 CI 已验证，剩余验收见 remaining_steps。完整例子见[仓库接入](docs/commands.md#把已有原生仓库接入-forgejo)。该源码能力需要支持 onboarding API 的服务器，以及实际包含这些命令的 npm 版本。
 
 ## 安全与限制
 

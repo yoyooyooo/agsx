@@ -1,6 +1,6 @@
 # 当前状态
 
-agsx 是官方 Git／gh 的独立附属组件。当前 0.2.0 源码保留 setup、doctor、session、association（含创建后链接收集）和 CI backend 查询；不复制普通 PR／CI 命令。
+agsx 是官方 Git／gh 的独立附属组件。源码包含 setup、doctor、onboarding、session、association（含创建后链接收集）和 CI backend 查询；不复制普通 PR／CI 命令。onboarding 的发布状态以 npm registry 及安装包的 schema 实际结果为准，源码存在不代表已安装版本支持。
 
 ## 发行与安装
 
@@ -11,6 +11,8 @@ agsx 是官方 Git／gh 的独立附属组件。当前 0.2.0 源码保留 setup�
 ## 使用边界
 
 官方 gh 创建 PR；`association.collect` 只 GET 已创建 PR 的映射，以明确限时方式返回 AGS／Forgejo 链接。pending、failed、unavailable 不重放创建；地址与 head 同步事实分开。
+
+官方 gh 创建原生仓库；`onboarding plan/apply/status` 通过正式 AGS API 接入 Forgejo。计划只读，apply 绑定服务端指纹；断链或部分完成先读回，不重发。`ready` 只证明配置、服务加载、provider 和初始提交已收敛，真实 PR/CI 验收仍由 remaining_steps 单独列出。明确空 required checks 不算 CI 通过。
 
 任务身份在启动边界准备一次，继承合法原生身份，不引入 per-command grants。关联可 provisional/unlinked，不因此阻断已授权的普通协作。没有后台续期，任务启动器负责结束会话。
 

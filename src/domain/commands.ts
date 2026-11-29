@@ -11,16 +11,26 @@ export interface CommandSpec {
   readonly summary: string;
   readonly risk: Risk;
   readonly schema: Schema.ConstraintDecoder<unknown>;
+  readonly examples: readonly string[];
 }
 const common = { apply: optional(B) };
 const gh = { gh: optional(S), ghConfig: optional(S), caFile: optional(S) };
+export const onboardingPolicyFields = {
+  forgejoRepository: optional(S),
+  mergeMethod: optional(Schema.Literals(["fast-forward-only", "rebase", "squash"])),
+  fastForwardAck: optional(B),
+  ciBackend: optional(S),
+  requiredChecks: optional(Schema.Array(S)),
+};
+const onboardingTarget = { ...gh, host: optional(S), repository: optional(S) };
 function command(
   name: string,
   summary: string,
   risk: Risk,
   fields: Schema.Struct.Fields = {},
+  examples: readonly string[] = [],
 ): CommandSpec {
-  return { name, summary, risk, schema: Schema.Struct({ ...common, ...fields }) };
+  return { name, summary, risk, schema: Schema.Struct({ ...common, ...fields }), examples };
 }
 export const COMMANDS: readonly CommandSpec[] = [
   command(
@@ -97,6 +107,34 @@ export const COMMANDS: readonly CommandSpec[] = [
     "read",
     { ...gh },
   ),
+  command(
+    "onboarding.plan",
+    "Read the server's exact repository onboarding plan without changing configuration or providers.",
+    "read",
+    { ...onboardingTarget, ...onboardingPolicyFields },
+    [
+      "agsx onboarding plan --host ags.example.test --repository team/project --merge-method fast-forward-only --fast-forward-ack --required-checks '[]'",
+    ],
+  ),
+  command(
+    "onboarding.apply",
+    "Apply one reviewed server plan; read back partial or unknown outcomes without replaying writes.",
+    "write",
+    { ...onboardingTarget, ...onboardingPolicyFields, expectedPlan: S },
+    [
+      "agsx onboarding apply --host ags.example.test --repository team/project --merge-method fast-forward-only --fast-forward-ack --required-checks '[]' --expected-plan '<fingerprint-from-plan>' --apply",
+    ],
+  ),
+  command(
+    "onboarding.status",
+    "Read configured, loaded, provider and seed facts separately from real PR/CI acceptance.",
+    "read",
+    onboardingTarget,
+    [
+      "agsx onboarding status --host ags.example.test --repository team/project",
+      "agsx onboarding status",
+    ],
+  ),
 ];
 export type Input = Readonly<Record<string, unknown>> & { readonly apply?: boolean };
 export function findCommand(name: string): CommandSpec {
@@ -123,6 +161,7 @@ export function commandDocument(spec: CommandSpec) {
     },
     output: "agsx.result.v1",
     writesRequireApply: spec.risk !== "read",
+    ...(spec.examples.length ? { examples: spec.examples } : {}),
   };
 }
 function parseValue(value: string, property: Record<string, unknown>): unknown {

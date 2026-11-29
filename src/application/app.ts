@@ -20,6 +20,7 @@ import { doctor } from "./doctor.js";
 import { startSession, showSession, endSession } from "./session.js";
 import { inspectAssociation } from "./connection.js";
 import { collectAssociation } from "./collect.js";
+import { onboarding } from "./onboarding.js";
 
 const execute = (name: string, input: Input) =>
   Effect.gen(function* () {
@@ -45,6 +46,11 @@ const execute = (name: string, input: Input) =>
     if (name === "association.collect") return yield* collectAssociation(input);
     if (name === "association.show" || name === "ci.backend")
       return yield* inspectAssociation(input, name === "ci.backend");
+    if (name === "onboarding.plan" || name === "onboarding.apply" || name === "onboarding.status")
+      return yield* onboarding(
+        input,
+        name === "onboarding.plan" ? "plan" : name === "onboarding.apply" ? "apply" : "status",
+      );
     return yield* Effect.fail(
       problem("invalid_input", "Unsupported companion command.", "dispatch"),
     );
