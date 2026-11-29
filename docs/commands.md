@@ -33,7 +33,7 @@ agsx
 
 维护者在干净源码执行 `bun install --frozen-lockfile`、`npm test` 和 `npm run format:check`。根目录保留 Bun catalog 的开发依赖，不发布根工作区。`npm run build` 生成的 `.test-build/candidate` 只是开发输出。
 
-`0.2.0` 已经由维护者本机发布。之后的版本从干净的 `main` 执行 `bun run release -- <version>`，只推送 annotated tag。GitHub Actions 构建独立包并用 Trusted Publishing 发布。不要再对根目录或候选目录执行本机 `npm publish`。
+正式 npm 0.3.1 已发布并通过消费验收。正常发版从干净的 `main` 执行 `bun run release -- <version>`，只推送 annotated tag，由 GitHub Actions 构建独立包并用 Trusted Publishing 发布。0.3.1 是 OIDC 故障期间明确批准的维护者网页授权例外，不含 CI provenance。发版与例外边界见 [CONTRIBUTING](../CONTRIBUTING.md#contribution-and-publication)；不发布根目录，不重复发布已存在版本。
 
 ## 状态与 I/O
 
@@ -104,7 +104,7 @@ pr_url="$(gh pr create --base main --title 'A change' --body 'Description')" &&
 
 有效 URL 已绑定当前仓库之后，投影查询失败仍返回原 URL 与分类状态，不将它变成“创建失败”。输入错误、目标冲突和命令取消则保持非零退出码。所有情况下都没有 POST 重放。这里省的是 Agent 的额外决策轮次，不承诺省去服务端异步投影所需的内部 GET。
 
-该能力包含于 0.2.0 源码。发布状态以 npm registry 为准，旧的已安装版本不会自动获得新命令。
+该能力已包含于 npm 正式版 0.3.1。发布状态以 npm registry 与实际安装包 schema 为准，旧的已安装版本不会自动获得新命令。
 
 ## 会话环境
 
