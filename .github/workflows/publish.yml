@@ -7,9 +7,14 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to publish or repair, for example v0.1.2
-        required: true
+        description: Existing published tag to repair; leave empty for OIDC diagnostics
+        required: false
         type: string
+      diagnose_oidc:
+        description: Diagnose OIDC on main without publishing (leave tag empty)
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -20,7 +25,31 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  diagnose_oidc:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.diagnose_oidc && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    environment: npm-publish
+    timeout-minutes: 2
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout diagnostic source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Diagnose GitHub identity and npm package exchange
+        env:
+          AGSX_DIAGNOSTIC_TAG: ${{ inputs.tag }}
+        run: node scripts/diagnose-oidc.mjs </dev/null
   main:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.diagnose_oidc }}
     runs-on: ubuntu-latest
     environment: npm-publish
     steps:
@@ -41,8 +70,14 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Validate release metadata
+        env:
+          REQUESTED_RELEASE_TAG: ${{ inputs.tag }}
         run: |
-          release_tag="${{ github.event.inputs.tag }}"
+          release_tag="${REQUESTED_RELEASE_TAG:-}"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ -z "$release_tag" ]; then
+            echo "Repair requires an existing published immutable tag." >&2
+            exit 1
+          fi
           if [ -z "$release_tag" ]; then
             release_tag="${GITHUB_REF_NAME}"
           fi
