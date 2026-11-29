@@ -70,3 +70,30 @@ tag is immutable. If that attempt fails and `npm view` still returns 404 for
 the version, choose a new version. Do not move the tag. A GitHub Release is
 created only after the registry readback succeeds. If publish succeeded and
 only the Release failed, rerun the workflow on that same tag.
+
+### Diagnose Trusted Publishing
+
+If publishing fails before authentication completes, run the diagnostic on
+`main` without creating another release tag:
+
+```bash
+gh workflow run publish.yml --repo yoyooyooo/agsx --ref main -f diagnose_oidc=true
+```
+
+Leave the `tag` input empty. This uses the same `publish.yml` and
+`npm-publish` environment as releases. It requests a GitHub identity token,
+then exchanges it at npm for this package only. It discards the returned
+credential without publishing, staging, changing a dist-tag or saving a token.
+Each request has a 15-second deadline and a 64 KiB response limit; redirects
+and retries are disabled. The job has a two-minute deadline.
+
+The JSON result separates GitHub identity acquisition from npm exchange.
+It includes only expected public claims, numeric repository identities, HTTP
+status and allowlisted error labels. A message-derived hint records what npm
+reported; a generic rejection does not prove a missing or expired configuration.
+Unexpected claims, response messages and credentials are not logged.
+
+An accepted exchange is an authentication diagnostic, not evidence of a
+published package, provenance or successful installation. Continue to use
+the release procedure and registry readback above. This mode cannot publish
+and does not change the immutable-tag or repair-only rules.
