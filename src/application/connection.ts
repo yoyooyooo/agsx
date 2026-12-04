@@ -204,9 +204,28 @@ export const credential = (input: Input, host: string) =>
     const token = yield* attempt("credential", () => checkedToken(result.stdout));
     return { token, ...rt };
   });
+const ALLOWED_SERVER_CODES = new Set([
+  "not_found",
+  "unauthorized",
+  "forbidden",
+  "validation_failed",
+  "onboarding_conflict",
+  "onboarding_unavailable",
+  "onboarding_failed",
+  "collaborator_grant_failed",
+]);
+function serverDiagnostics(body: unknown): Record<string, string> {
+  if (body === null || typeof body !== "object" || Array.isArray(body)) return {};
+  const obj = body as Record<string, unknown>;
+  if (typeof obj.code === "string" && ALLOWED_SERVER_CODES.has(obj.code.trim())) {
+    return { serverCode: obj.code.trim() };
+  }
+  return {};
+}
 export function responseBody(response: HttpResponse, accepted: readonly number[] = [200]): unknown {
   if (accepted.includes(response.status)) return response.body;
   const status = response.status;
+  const diag = serverDiagnostics(response.body);
   throw problem(
     status === 401
       ? "unauthenticated"
@@ -221,6 +240,7 @@ export function responseBody(response: HttpResponse, accepted: readonly number[]
               : "unavailable",
     `Selected AGS returned HTTP ${status}. No alternate identity or route was attempted.`,
     "http_status",
+    { status, ...diag },
   );
 }
 export const currentUser = (endpoint: string, token: string, caFile?: string) =>

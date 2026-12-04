@@ -135,6 +135,19 @@ export const COMMANDS: readonly CommandSpec[] = [
       "agsx onboarding status",
     ],
   ),
+  command(
+    "collaborator.grant",
+    "Directly grant repository collaborator access on AGS without requiring interactive invitation acceptance (requires native human site administrator).",
+    "write",
+    {
+      ...onboardingTarget,
+      user: S,
+      permission: optional(Schema.Literals(["read", "triage", "write", "maintain", "admin"])),
+    },
+    [
+      "agsx collaborator grant --host ags.example.test --repository team/project --user alice --permission admin --apply",
+    ],
+  ),
 ];
 export type Input = Readonly<Record<string, unknown>> & { readonly apply?: boolean };
 export function findCommand(name: string): CommandSpec {

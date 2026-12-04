@@ -21,6 +21,7 @@ import { startSession, showSession, endSession } from "./session.js";
 import { inspectAssociation } from "./connection.js";
 import { collectAssociation } from "./collect.js";
 import { onboarding } from "./onboarding.js";
+import { grantCollaborator } from "./collaborator.js";
 
 const execute = (name: string, input: Input) =>
   Effect.gen(function* () {
@@ -51,6 +52,7 @@ const execute = (name: string, input: Input) =>
         input,
         name === "onboarding.plan" ? "plan" : name === "onboarding.apply" ? "apply" : "status",
       );
+    if (name === "collaborator.grant") return yield* grantCollaborator(input);
     return yield* Effect.fail(
       problem("invalid_input", "Unsupported companion command.", "dispatch"),
     );
