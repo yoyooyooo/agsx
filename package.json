@@ -1,6 +1,6 @@
 {
   "name": "@yoyooyoooyoooo/agsx",
-  "version": "0.2.0",
+  "version": "0.3.2",
   "private": true,
   "type": "module",
   "description": "Official Git/gh companion for AGS host setup, task identity and cross-tool association.",
