@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { onboarding } from "../dist/application/onboarding.js";
+import { grantCollaborator } from "../dist/application/collaborator.js";
 import { HttpTransport, NodeHttpLive } from "../dist/platform/http.js";
 import { fixture, provided, server, send, call } from "./helpers.mjs";
 
@@ -68,6 +69,8 @@ async function setup(t, handle) {
     api,
     requests,
     processes,
+    grant: (extra = {}) =>
+      provided(f, grantCollaborator({ ...input, ...extra }), transport, runProcess),
     run: (mode, extra = {}) =>
       provided(f, onboarding({ ...input, ...extra }, mode), transport, runProcess),
     checkConfig: () => assert.equal(readFileSync(join(ghConfig, "hosts.yml"), "utf8"), hosts),
@@ -326,4 +329,84 @@ test("onboarding discovery exposes bounded companion commands without restoring 
     assert.equal(result.result.data.commands[0].risk, risk);
   }
   await assert.rejects(call(f, "repo.create"), (e) => e.code === "invalid_input");
+});
+
+test("onboarding plan attaches actionable hints for Forgejo CI and visibility blockers and preserves allowlisted serverCode", async (t) => {
+  const s = await setup(t, (request, res) => {
+    if (request.path === "/api/ext/v1/repos/team/missing/onboarding/plan") {
+      return send(res, 404, { code: "not_found", message: "Repository not found" });
+    }
+    return send(res, 200, {
+      ...ready({
+        ready: false,
+        blockers: ["forgejo_ci_backend_required", "native_provider_visibility_policy_conflict"],
+        changes: [],
+        fingerprint: "",
+      }),
+    });
+  });
+  const planned = await s.run("plan", { mergeMethod: "rebase", requiredChecks: [] });
+  assert.equal(planned.planned, true);
+  assert.equal(planned.hints.length, 2);
+  await assert.rejects(
+    s.run("plan", {
+      host: "ags.example.test",
+      repository: "team/missing",
+      mergeMethod: "rebase",
+      requiredChecks: [],
+    }),
+    (e) => e.code === "unsupported" && e.details?.serverCode === "not_found",
+  );
+});
+
+test("collaborator grant plans without network and sends PUT /api/ext/v1/.../collaborators/<user> on --apply", async (t) => {
+  const s = await setup(t, (request, res) => {
+    if (
+      request.method === "PUT" &&
+      request.path === "/api/ext/v1/repos/team/project/collaborators/alice"
+    ) {
+      return send(res, 200, {
+        schema: "ags.collaborator-grant.v1",
+        repository: "team/project",
+        username: "alice",
+        permission: "admin",
+        granted: true,
+      });
+    }
+    return send(res, 403, { code: "forbidden", message: "secret-should-not-reflect" });
+  });
+  const dry = await s.grant({
+    host: "ags.example.test",
+    repository: "team/project",
+    user: "alice",
+    permission: "admin",
+  });
+  assert.equal(dry.planned, true);
+  assert.equal(s.requests.length, 0);
+
+  const applied = await s.grant({
+    host: "ags.example.test",
+    repository: "team/project",
+    user: "alice",
+    permission: "admin",
+    apply: true,
+  });
+  assert.equal(applied.granted, true);
+  assert.equal(s.requests.length, 1);
+  assert.equal(s.requests[0].method, "PUT");
+  assert.deepEqual(s.requests[0].body, { permission: "admin" });
+
+  await assert.rejects(
+    s.grant({
+      host: "ags.example.test",
+      repository: "team/project",
+      user: "bob",
+      permission: "write",
+      apply: true,
+    }),
+    (e) =>
+      e.code === "denied" &&
+      e.details?.serverCode === "forbidden" &&
+      !JSON.stringify(e).includes("secret-should-not-reflect"),
+  );
 });

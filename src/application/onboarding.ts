@@ -94,12 +94,28 @@ function reportResponse(response: HttpResponse, repository: string, write = fals
   } catch (error) {
     if (error instanceof CliError)
       throw problem(error.code, error.message, error.stage, {
+        ...error.details,
         status: response.status,
         ...(observed ? { onboarding: observed } : {}),
       });
     throw error;
   }
   throw problem("unsupported", "Unexpected onboarding response.", "onboarding_response");
+}
+
+function blockerHints(blockers: readonly string[]): string[] {
+  const hints: string[] = [];
+  if (blockers.includes("forgejo_ci_backend_required")) {
+    hints.push(
+      "Pass --ci-backend <configured-forgejo-backend> matching the server Forgejo CI backend.",
+    );
+  }
+  if (blockers.includes("native_provider_visibility_policy_conflict")) {
+    hints.push(
+      "Repository visibility conflicts with server forgejo.private_repos policy; make the repository private or enable forgejo.allow_public_repos on the server.",
+    );
+  }
+  return hints;
 }
 
 function policy(input: Input) {
@@ -235,7 +251,8 @@ export const onboarding = (input: Input, mode: "plan" | "apply" | "status") =>
           ),
         );
       const report = yield* attempt("onboarding_plan", () => reportResponse(response, repository));
-      return { ...report, planned: true };
+      const hints = blockerHints(report.blockers);
+      return { ...report, planned: true, ...(hints.length > 0 ? { hints } : {}) };
     }
     const applyOnce = Effect.gen(function* () {
       const response = yield* http.request({
